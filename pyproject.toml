@@ -1,0 +1,35 @@
+[project]
+name = "wms-api"
+version = "1.0.0"
+description = "Warehouse Management System - Django REST Framework API"
+requires-python = ">=3.12"
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+python_files = ["test_*.py"]
+testpaths = ["tests"]
+addopts = "-q --strict-markers"
+filterwarnings = [
+    "error::RuntimeWarning",  # e.g. naive datetimes reaching the DB fail the suite
+    "ignore:No directory at:UserWarning",  # WhiteNoise before collectstatic has run
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["migrations", ".venv"]
+
+[tool.ruff.lint]
+select = [
+    "E", "F", "W",   # pycodestyle / pyflakes
+    "I",             # isort
+    "B",             # bugbear
+    "UP",            # pyupgrade
+    "DJ",            # flake8-django
+    "SIM",           # simplify
+    "RUF",           # ruff-specific
+]
+ignore = ["RUF012"]  # DRF class attributes (permission_classes, ...) are idiomatic
+
+[tool.ruff.lint.isort]
+known-first-party = ["accounts", "config", "core", "warehouse"]

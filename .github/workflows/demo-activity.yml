@@ -1,0 +1,48 @@
+# Hosted demo only: a few sample loads/unloads three times a day, so the auditor
+# dashboard's 7-day chart keeps changing after the seeded history scrolls out.
+# Needs the repository secret DATABASE_URL (the hosted Neon database). Without
+# it the job does nothing, so forks and clones are unaffected.
+name: Demo activity
+
+on:
+  schedule:
+    - cron: "15 4,8,12 * * *" # 09:45, 13:45 and 17:45 in Asia/Kolkata
+  workflow_dispatch: # "Run workflow" button for a manual run
+
+permissions:
+  contents: read
+
+jobs:
+  simulate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          if [ -n "$DATABASE_URL" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT";
+          else echo "DATABASE_URL secret is not set: nothing to do."; fi
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.enabled == 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.config.outputs.enabled == 'true'
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        if: steps.config.outputs.enabled == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Simulate activity
+        if: steps.config.outputs.enabled == 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          # DEBUG is off, which requires a secret key; this command never signs anything.
+          export DJANGO_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(50))')"
+          python manage.py simulate_activity --operations 3

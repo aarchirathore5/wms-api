@@ -1,4 +1,5 @@
-# Render Blueprint (free plan). The database is external (Neon free tier) because
+# Render Blueprint for the API (free plan). The UI is a Render static site defined in the
+# wms-ui repository's render.yaml. The database is external (Neon free tier) because
 # Render's free PostgreSQL expires after 30 days. Secrets are set in the Render
 # dashboard (sync: false) and never committed.
 services:

@@ -52,6 +52,13 @@ class TestOccupancyHistory:
         assert occupancy_history(days=7)[-1].occupied == live
         assert warehouse_summary().occupied == live
 
+    @pytest.mark.parametrize("days", [1, 7, 31])
+    def test_query_count_does_not_grow_with_days(self, days, django_assert_num_queries):
+        make_pallet("B1", at(17, 10))
+        # One aggregate for every day, plus one count of storage locations (the capacity).
+        with django_assert_num_queries(2):
+            occupancy_history(days=days, now=NOW)
+
     @pytest.mark.parametrize("days", [0, 32])
     def test_days_are_bounded(self, days):
         with pytest.raises(ValueError):

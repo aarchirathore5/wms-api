@@ -30,10 +30,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from accounts.models import User
-from core.exceptions import DomainError
-from warehouse.exceptions import NoShuttleConfigured, ShuttleUnavailable
 from warehouse.models import Location, Movement, MovementKind, Pallet, PalletStatus, Shuttle
-from warehouse.services import LoadCommand, load_pallet, unload_pallet
 
 DEFAULT_SEED: Final = 20261201
 HISTORY_DAYS: Final = 8  # one extra day so the first chart day starts with stock
@@ -194,60 +191,6 @@ def ensure_sample_history(
     return SampleHistoryResult(
         created=True, pallets=len(pallets), movements=len(movements), in_stock=sim.occupancy
     )
-
-
-@dataclass(slots=True)
-class ActivityResult:
-    loaded: list[str] = field(default_factory=list)
-    unloaded: list[str] = field(default_factory=list)
-    stopped_reason: str = ""
-
-
-def simulate_activity(*, operations: int, rng: random.Random) -> ActivityResult:
-    """Perform a few sample loads/unloads *now*, through the normal stock services.
-
-    The seeded history is a fixed 8-day window, so on a long-running hosted demo
-    it scrolls out of the 7-day chart. A scheduled job calls this a few times a
-    day to keep the chart showing real day-to-day changes.
-
-    Because it uses ``load_pallet`` / ``unload_pallet``, every normal rule
-    applies (shuttle lock, free location, unique identifiers, audit movement).
-    It only ever unloads sample pallets, so stock loaded by real users is never
-    touched. Movements have no actor and show up as "system" in the UI.
-    """
-    result = ActivityResult()
-    for _ in range(operations):
-        sample_stock = list(
-            Pallet.objects.in_stock().filter(is_sample=True).values_list("pk", flat=True)
-        )
-        free_codes = list(Location.objects.free().values_list("code", flat=True))
-        # A fresh random target each step keeps occupancy wandering between the bounds.
-        should_load = len(sample_stock) < rng.randint(MIN_OCCUPANCY, MAX_OCCUPANCY)
-        try:
-            if should_load and free_codes:
-                number = 1001 + Pallet.objects.filter(is_sample=True).count()
-                with transaction.atomic():
-                    pallet = load_pallet(
-                        LoadCommand(
-                            pallet_number=f"PLT-{number:05d}",
-                            barcode=make_sscc(number),
-                            product_name=rng.choice(PRODUCTS),
-                            quantity=rng.choice(QUANTITIES),
-                            location_code=rng.choice(free_codes),
-                        ),
-                        actor=None,
-                    )
-                    Pallet.objects.filter(pk=pallet.pk).update(is_sample=True)
-                result.loaded.append(f"{pallet.pallet_number} -> {pallet.location.code}")
-            elif sample_stock:
-                pallet = unload_pallet(rng.choice(sample_stock), actor=None)
-                result.unloaded.append(f"{pallet.pallet_number} <- {pallet.location.code}")
-        except (ShuttleUnavailable, NoShuttleConfigured) as exc:
-            result.stopped_reason = exc.message
-            break
-        except DomainError:
-            continue  # e.g. a real pallet happens to use the same number: skip this step
-    return result
 
 
 @transaction.atomic

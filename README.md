@@ -2,8 +2,13 @@
 
 Backend for the Warehouse Management System take-home. The primary documentation
 (overview, design, AI usage, test results) lives in the UI repository:
-**[wms-ui README](https://github.com/<your-github-user>/wms-ui#readme)** ·
-[DESIGN.md](https://github.com/<your-github-user>/wms-ui/blob/main/DESIGN.md).
+**[wms-ui README](https://github.com/aarchirathore5/wms-ui#readme)** ·
+[DESIGN.md](https://github.com/aarchirathore5/wms-ui/blob/master/DESIGN.md).
+
+Hosted API: https://wms-api-csa0.onrender.com (Swagger at
+[`/api/docs/`](https://wms-api-csa0.onrender.com/api/docs/), health at
+[`/health/`](https://wms-api-csa0.onrender.com/health/)) · hosted UI:
+https://wms-ui-eko8.onrender.com
 
 ## Runtime
 
@@ -37,8 +42,7 @@ Check it: `GET http://127.0.0.1:8000/health/` → `{"status": "ok", "database": 
 | `python manage.py seed_demo` | Creates/updates `demo_admin`, `demo_auditor`, `demo_technician` from `EVAL_*` variables; generates sample history **once**. | Yes: never duplicates or deletes |
 | `python manage.py seed_demo --skip-history` | Accounts and shuttle only. | Yes |
 | `python manage.py reset_sample_data --confirm-database <NAME>` | **Destructive:** deletes and regenerates only the generated sample history (`is_sample=True`). Refuses to run unless `<NAME>` matches the configured database (SQLite path or Postgres DB name). | n/a |
-| `python manage.py simulate_activity [--operations 3]` | **Hosted demo only.** A few sample loads/unloads *now*, through the normal stock services; only sample pallets are ever unloaded. Run three times a day by `.github/workflows/demo-activity.yml` so the 7-day chart stays current. | Yes |
-| `pytest` | Backend test suite (125 tests). | Yes |
+| `pytest` | Backend test suite (121 tests). | Yes |
 | `ruff check . && ruff format --check .` | Lint / format. | Yes |
 
 A missing `EVAL_*_PASSWORD` skips that account with a warning. There is no default password.

@@ -29,6 +29,11 @@ class PalletAdmin(admin.ModelAdmin):
     def has_add_permission(self, request: HttpRequest) -> bool:
         return False
 
+    # Pallets leave stock by being unloaded. Every pallet has movements, which protect it
+    # from deletion anyway, so a delete button would only ever end in an error.
+    def has_delete_permission(self, request: HttpRequest, obj: object = None) -> bool:
+        return False
+
 
 @admin.register(Movement)
 class MovementAdmin(admin.ModelAdmin):

@@ -101,8 +101,9 @@ class PalletStatus(models.TextChoices):
 def stored_at(moment: datetime) -> Q:
     """Q expression: "this pallet was in stock at ``moment``" (events at ``moment`` included).
 
-    Shared by the queryset filter below and the occupancy-history aggregation,
-    so "current occupancy" and "historical occupancy" can never disagree.
+    Used by the occupancy-history aggregation. Current stock (``in_stock`` below)
+    filters on ``status`` instead, which the partial unique indexes also use. The
+    two agree because a CHECK constraint ties ``status`` to ``unloaded_at``.
     """
     return Q(loaded_at__lte=moment) & (Q(unloaded_at__isnull=True) | Q(unloaded_at__gt=moment))
 

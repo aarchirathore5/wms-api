@@ -54,7 +54,7 @@ See [`.env.example`](.env.example) for the full list. The important ones:
 | Variable | Default | Purpose |
 |---|---|---|
 | `DJANGO_DEBUG` | `false` | `true` for local runs (enables a dev-only secret key and the browsable API). |
-| `DJANGO_SECRET_KEY` | none | **Required** when `DJANGO_DEBUG=false`. |
+| `DJANGO_SECRET_KEY` | dev-only key for local SQLite | **Required** when `DATABASE_URL` is set (hosted) and `DJANGO_DEBUG=false`. |
 | `SQLITE_PATH` | `./db.sqlite3` | SQLite file. Takes precedence over `DATABASE_URL`. |
 | `DATABASE_URL` | none | PostgreSQL URL for hosted deployments. |
 | `DJANGO_ALLOWED_HOSTS` | `127.0.0.1,localhost` | Comma-separated. |

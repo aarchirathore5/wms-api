@@ -29,9 +29,13 @@ load_dotenv(BASE_DIR / ".env", override=False)
 DEBUG = env_bool("DJANGO_DEBUG", default=False)
 
 _INSECURE_DEV_KEY = "django-insecure-local-development-only-do-not-use-in-production"
-SECRET_KEY = env_str("DJANGO_SECRET_KEY") or (_INSECURE_DEV_KEY if DEBUG else None)
+# A real key is required wherever real data lives (a hosted DATABASE_URL). Local SQLite
+# runs, including a fresh clone's `migrate`, fall back to the dev key.
+SECRET_KEY = env_str("DJANGO_SECRET_KEY") or (
+    _INSECURE_DEV_KEY if DEBUG or not env_str("DATABASE_URL") else None
+)
 if SECRET_KEY is None:
-    raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DJANGO_DEBUG is false.")
+    raise ImproperlyConfigured("DJANGO_SECRET_KEY is required when DATABASE_URL is set.")
 
 ALLOWED_HOSTS = env_list("DJANGO_ALLOWED_HOSTS", default=("127.0.0.1", "localhost"))
 if render_host := env_str("RENDER_EXTERNAL_HOSTNAME"):  # injected by Render
